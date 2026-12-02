@@ -97,6 +97,22 @@ unset http_proxy https_proxy all_proxy
 
 只有遵循代理环境变量的程序才会使用代理。CLI 子进程无法直接修改父 shell；`exec` 仅影响启动的程序。
 
+## 桌面系统代理（Linux GNOME）
+
+先启动内核，然后在自己的 GNOME/Ubuntu 桌面会话终端中执行：
+
+```sh
+clash-cli system-proxy on
+clash-cli system-proxy status
+clash-cli system-proxy off
+```
+
+它会把当前桌面用户的 HTTP、HTTPS 和 SOCKS 代理设置为 `127.0.0.1` 和已配置的 mixed-port（默认 `7890`）。遵循 GNOME 系统代理的应用无需开启 TUN 即可使用；浏览器扩展或独立代理配置可能覆盖系统设置。这不会接管忽略代理的应用，也不会修改父 shell 环境变量或另一台电脑上的浏览器。
+
+必须与运行中的内核使用相同 `--data-dir`，并且**不要加 sudo**。需要 GNOME 兼容桌面会话、会话 D-Bus、`gsettings`、`dconf` 和 `gdbus`。KDE、Windows、macOS 后端尚未实现；纯 SSH 无桌面服务器应使用 `env`、`exec` 或 TUN。
+
+开启时验证本地内核，拒绝覆盖已有的其他客户端手动/PAC 代理，并在用户级私有目录保存原设置。重复开启不会覆盖最初备份；关闭时恢复原来的显式值及未设置状态，内核停止后也能恢复。不同数据目录不能抢占彼此的备份，外部修改会触发冲突提示。切换客户端前先关闭原客户端的系统代理。**停止内核前请先执行 `system-proxy off`**：桌面设置独立持久化，CLI 退出或崩溃不会自动清除。系统代理、`mode global` 和 TUN 是三个独立功能。
+
 ## 配置与分享链接
 
 ```sh

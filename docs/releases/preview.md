@@ -1,27 +1,25 @@
-# v0.1.2 Linux preview / Linux 预览版
+# v0.1.3 Linux preview / Linux 预览版
 
-A headless Rust CLI for Mihomo with subscriptions, share-link import, latency tests, node selection, routing modes, Linux TUN and systemd services.
+Add desktop system proxy management for Linux GNOME-compatible sessions. / 新增 Linux GNOME 兼容桌面的系统代理管理。
 
-## Changes / 更新
+```sh
+clash-cli system-proxy on
+clash-cli system-proxy status
+clash-cli system-proxy off
+```
 
-- Add `core update --download-timeout SECONDS` (default 180; range 1–3600) for slow downloads. / 支持自定义内核下载超时。
-- Reject empty, unknown-only and provider-error-only payloads before modifying saved or running state. / 订阅错误响应不会覆盖已有配置。
-- Normalize YAML merge keys before applying listener/controller/DNS restrictions; retain original source bytes. / 修复 YAML 继承字段绕过运行配置限制的问题。
-- Let fresh instances choose unused ports while another proxy owns the defaults. / 支持默认端口已占用时配置独立实例。
-- Clarify boot startup: `service install` enables systemd startup, `service start` runs now, `service stop` retains startup. / 明确服务安装即启用开机自启。
+Run without sudo, in your desktop session, using the same data directory as the running engine. HTTP/HTTPS/SOCKS use the configured mixed port. Activation checks the managed core and preserves original settings; deactivation restores explicit and unset values, including when the core is offline. Cross-instance ownership and external-change checks prevent silent proxy takeover.
 
-## Offline packages / 离线安装包
+在桌面用户会话中使用，不要 sudo。开启前检查内核并备份原设置，关闭时恢复；拒绝覆盖其他客户端的系统代理或外部修改。停止内核前先关闭系统代理，设置不会随进程退出自动清除。
 
-Choose `linux-x86_64` for Intel/AMD or `linux-aarch64` for ARM64. Each archive includes the static Rust CLI, pinned Mihomo **v1.19.34**, its license and corresponding source. Check `SHA256SUMS`, extract the entire archive, then run `./clash-cli core install` without network access.
+GNOME system proxy is separate from TUN, routing mode and environment variables. Applications must follow desktop proxy settings. Headless SSH, KDE, Windows and macOS native system-proxy backends are not supported by this release. / 纯 SSH 无桌面环境请继续使用 env、exec 或 TUN；KDE/Windows/macOS 系统代理后端尚未实现。
 
-选择对应 CPU 架构，校验并完整解压后执行 `./clash-cli core install`，无需再次下载内核。更新须主动执行；停止内核后再替换，必要时使用 `core rollback`。
+## Offline packages / 离线包
+
+Linux x86_64 and ARM64 archives include the static CLI, pinned Mihomo v1.19.34, upstream license and corresponding source. Check SHA256SUMS, extract the whole archive and run `./clash-cli core install` without network access.
 
 ## Validation / 验证
 
-50 Rust tests and strict Clippy pass locally. CI checks Linux, Windows and macOS; release automation verifies real-engine offline installation and proxy/restart/rollback smoke tests for both Linux package architectures. Compilation is not Windows/macOS runtime acceptance.
+62 Rust tests, strict Clippy, 90 documented commands and 12 isolated integration checks passed locally. See [system-proxy acceptance](https://github.com/ddocde/Ai-Clash_Cli/blob/main/docs/validation/system-proxy.md) for isolated D-Bus/dconf settings, application resolver and real-core HTTP checks. No existing desktop proxy settings were changed. The release workflow checks Linux/macOS/Windows compilation and tests, then real-core offline installation/proxy/rollback smoke tests for both Linux architectures.
 
-The initial [16 Docker checks](https://github.com/ddocde/Ai-Clash_Cli/blob/main/docs/validation/docker.md) are supplemented by [39 extended checks](https://github.com/ddocde/Ai-Clash_Cli/blob/main/docs/validation/startup-recovery.md): normal/unclean container boot, saved TUN/selection, core/parent crash recovery, real SSH session continuity, network reconnect, real subscription refresh, non-DNS UDP, IPv6 proxying, independent concurrent instances and actual v1.19.33 → v1.19.34 → v1.19.33 update/rollback.
-
-新增 39 项扩展验证，覆盖自启、异常恢复、SSH、订阅、UDP/IPv6 代理、双实例和跨版本更新回退。报告已脱敏。
-
-Physical host reboot, native IPv6 uplink, other distributions and long-duration load remain unverified. Trojan/Hysteria2 samples were unreachable, and SS/VMess lacked live samples. Windows/macOS native integration is planned. Use different ports alongside Clash Verge and enable only one client's TUN. This is a prerelease.
+Earlier [TUN/startup acceptance](https://github.com/ddocde/Ai-Clash_Cli/blob/main/docs/validation/startup-recovery.md) remains applicable to its documented environments. Physical host boot, native IPv6 uplink, broader protocol samples, long load and native Windows/macOS integration remain pending. This release remains a prerelease.

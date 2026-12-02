@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools libglib2.0-bin dconf-cli gsettings-desktop-schemas glib-networking python3-gi dbus
       - run: rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
       - name: Check tag matches package version
@@ -52,6 +52,8 @@ jobs:
           cp target/${{ matrix.target }}/release/clash-cli dist/package/
           dist/package/clash-cli --data-dir "$RUNNER_TEMP/offline-core" core install --json
           python scripts/smoke_real_core.py "$RUNNER_TEMP/offline-core/mihomo"
+      - name: Test isolated GNOME desktop proxy integration
+        run: /usr/bin/python3 scripts/test_system_proxy.py --binary dist/package/clash-cli --core "$RUNNER_TEMP/offline-core/mihomo" --report "$RUNNER_TEMP/system-proxy-report.json"
       - name: Package CLI and notices
         env:
           ARCH: ${{ matrix.arch }}

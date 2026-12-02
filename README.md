@@ -97,6 +97,22 @@ unset http_proxy https_proxy all_proxy
 
 Only applications honoring proxy environment variables use this mechanism. A child CLI cannot directly change its parent shell. `exec` sets variables only for the launched process.
 
+## Desktop system proxy (Linux GNOME)
+
+With the engine running, use a terminal in your own GNOME/Ubuntu desktop session:
+
+```sh
+clash-cli system-proxy on
+clash-cli system-proxy status
+clash-cli system-proxy off
+```
+
+This sets the current desktop user's HTTP, HTTPS and SOCKS proxy to `127.0.0.1` and the configured mixed port (default `7890`). Applications following GNOME system proxy settings can use it without TUN; browser extensions or independent browser settings may override it. This does not capture applications that ignore proxy settings, change a parent shell's environment, or configure a browser on a different computer.
+
+Use the same `--data-dir` as the running engine and run these commands **without sudo**. A GNOME-compatible desktop session, session D-Bus, `gsettings`, `dconf` and `gdbus` are required. KDE, Windows and macOS backends are not implemented yet; a headless SSH server should use `env`, `exec` or TUN instead.
+
+Activation verifies the local core, refuses an existing external manual/PAC proxy, and saves the prior settings in private user-level state. Repeated activation keeps the original backup. Deactivation restores both explicit values and previously unset keys, even if the core has stopped. Different instances cannot take over each other's backup; external edits cause a conflict instead of being overwritten. Close another proxy client's system proxy first. Run `system-proxy off` **before stopping the core**: desktop settings persist independently of the CLI process and do not automatically clear after a crash. This setting is separate from `mode global` and from TUN.
+
 ## Profiles and individual links
 
 ```sh
