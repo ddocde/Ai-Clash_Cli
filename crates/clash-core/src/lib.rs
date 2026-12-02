@@ -2,6 +2,7 @@ pub mod installer;
 pub mod links;
 pub mod platform;
 mod profile_validation;
+pub mod system_proxy;
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::{

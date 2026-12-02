@@ -69,6 +69,14 @@ enum Cmd {
         #[arg(long)]
         exclude: Vec<String>,
     },
+    /// Manage this user's GNOME desktop proxy (no sudo; headless hosts use env/exec/TUN)
+    #[command(
+        after_long_help = "Examples:\n  clash-cli system-proxy on\n  clash-cli --json system-proxy status\n  clash-cli system-proxy off\n\nOn requires your authenticated core to be running. Off restores the original user settings, including unset values, even if the core is offline."
+    )]
+    SystemProxy {
+        #[arg(value_parser=["on","off","status"])]
+        action: String,
+    },
     /// Query engine version and availability
     Status,
     /// Check platform and configuration
@@ -230,6 +238,7 @@ fn needs_mutation_lock(command: &Cmd) -> bool {
     !(matches!(
         command,
         Cmd::Run
+            | Cmd::SystemProxy { .. }
             | Cmd::Status
             | Cmd::Doctor
             | Cmd::Logs
@@ -248,6 +257,27 @@ fn needs_mutation_lock(command: &Cmd) -> bool {
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
+    // Recovery and status depend only on the desktop snapshot, not core state.
+    // In particular, status must not create a data directory as a side effect.
+    if let Cmd::SystemProxy { action } = &cli.command
+        && action != "on"
+    {
+        use clash_core::platform::Platform;
+        let directory = match &cli.data_dir {
+            Some(path) => path.clone(),
+            None => clash_core::platform::default_data_dir()?,
+        };
+        let output = clash_core::platform::NativePlatform.system_proxy(action, &directory, 0)?;
+        println!(
+            "{}",
+            if cli.json {
+                serde_json::to_string(&output)?
+            } else {
+                serde_json::to_string_pretty(&output)?
+            }
+        );
+        return Ok(());
+    }
     if matches!(&cli.command,Cmd::Service{action} if action=="install") && cli.data_dir.is_none() {
         bail!("service install requires explicit --data-dir");
     }
@@ -368,6 +398,32 @@ async fn main() -> Result<()> {
         Cmd::Run => {
             a.run().await?;
             json!({"stopped":true})
+        }
+        Cmd::SystemProxy { action } => {
+            use clash_core::platform::Platform;
+            let platform = clash_core::platform::NativePlatform;
+            let port = if action == "on" {
+                u16::try_from(a.state()?["mixed_port"].as_u64().unwrap_or(7890))?
+            } else {
+                0
+            };
+            if action == "on" {
+                if !clash_core::system_proxy::available() {
+                    bail!(
+                        "System proxy requires this user's GNOME-compatible Linux desktop and session bus; do not use sudo. Use env/exec/TUN on headless hosts"
+                    );
+                }
+                a.verify_controller().await.context(
+                    "Start this data directory's authenticated core before enabling system proxy",
+                )?;
+                tokio::time::timeout(
+                    std::time::Duration::from_secs(2),
+                    tokio::net::TcpStream::connect((std::net::Ipv4Addr::LOCALHOST, port)),
+                )
+                .await
+                .context("Mixed proxy port connection timed out")??;
+            }
+            platform.system_proxy(&action, &a.dir, port)?
         }
         Cmd::Status => a.api("GET", "/version", None).await?,
         Cmd::Config {
@@ -575,6 +631,15 @@ mod tests {
         let mixed = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))?;
         let controller = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))?;
         Ok((mixed.local_addr()?.port(), controller.local_addr()?.port()))
+    }
+    #[test]
+    fn system_proxy_commands_parse_without_privileged_flags() {
+        for action in ["on", "off", "status"] {
+            let cli = Cli::try_parse_from(["clash-cli", "--json", "system-proxy", action]).unwrap();
+            assert!(cli.json);
+            assert!(matches!(cli.command,Cmd::SystemProxy{action: parsed} if parsed==action));
+        }
+        assert!(Cli::try_parse_from(["clash-cli", "system-proxy", "unknown"]).is_err());
     }
     #[test]
     fn fresh_directory_can_move_away_from_foreign_controller() -> Result<()> {

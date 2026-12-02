@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 — GNOME desktop system proxy
+
+- Add `system-proxy on|off|status` for Linux GNOME-compatible desktop sessions, with HTTP/HTTPS/SOCKS endpoints from the managed core.
+- Preserve and restore original explicit/unset settings with user-level ownership, locking and external-change conflict checks. Activation requires a live authenticated core; restore works offline.
+- Document desktop system proxy separately from shell environment, routing modes and TUN; headless and unsupported desktops fail explicitly.
+
 ## 0.1.2 — Slow-network downloads and extended acceptance
 
 - Add `core update --download-timeout SECONDS` with a 180-second compatible default and an explicit 1–3600-second CLI range.

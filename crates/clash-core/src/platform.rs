@@ -26,9 +26,7 @@ pub trait Platform {
     fn directories(&self, explicit: Option<&Path>) -> Result<Directories>;
     fn service(&self, action: &str, data_dir: &Path) -> Result<Value>;
     fn tun_preflight(&self, exclusions: &[String]) -> Result<Vec<String>>;
-    fn system_proxy(&self, _enabled: bool) -> Result<()> {
-        bail!("System proxy settings are not implemented on this platform; use env, exec, or TUN")
-    }
+    fn system_proxy(&self, action: &str, data_dir: &Path, port: u16) -> Result<Value>;
 }
 
 pub struct NativePlatform;
@@ -36,7 +34,10 @@ impl Platform for NativePlatform {
     fn capabilities(&self) -> Value {
         json!({"os":env::consts::OS,"arch":env::consts::ARCH,
             "foreground":true,"system_service":cfg!(target_os="linux"),
-            "tun":cfg!(target_os="linux"),"system_proxy":false})
+            "tun":cfg!(target_os="linux"),"system_proxy":crate::system_proxy::available()})
+    }
+    fn system_proxy(&self, action: &str, data_dir: &Path, port: u16) -> Result<Value> {
+        crate::system_proxy::manage(action, data_dir, port)
     }
     fn directories(&self, explicit: Option<&Path>) -> Result<Directories> {
         let data = match explicit {

@@ -1,0 +1,63 @@
+{
+  "result": "passed",
+  "checks": [
+    {
+      "check": "unsupported desktop status fails without settings or data-directory changes",
+      "result": "passed"
+    },
+    {
+      "check": "offline core refuses activation without changing desktop settings",
+      "result": "passed"
+    },
+    {
+      "check": "existing external automatic proxy is preserved and activation refused",
+      "result": "passed"
+    },
+    {
+      "check": "real gsettings activation configures the running local proxy",
+      "result": "passed"
+    },
+    {
+      "check": "GNOME application resolver picks HTTP and HTTPS proxy and bypasses localhost",
+      "result": "passed"
+    },
+    {
+      "check": "HTTP request using desktop-resolved endpoint traverses actual Mihomo to local origin",
+      "result": "passed"
+    },
+    {
+      "check": "repeated activation is idempotent",
+      "result": "passed"
+    },
+    {
+      "check": "second data directory cannot release another instance desktop proxy",
+      "result": "passed"
+    },
+    {
+      "check": "external desktop edits are not overwritten by restore",
+      "result": "passed"
+    },
+    {
+      "check": "restore works with offline core and corrupt core state, retaining explicit values and unset keys under layered defaults",
+      "result": "passed"
+    },
+    {
+      "check": "repeated restore is harmless",
+      "result": "passed"
+    },
+    {
+      "check": "headless status fails without creating a data directory",
+      "result": "passed"
+    }
+  ],
+  "engine": "Mihomo Meta v1.19.4 linux amd64 with go1.24.1 Tue Apr  1 14:38:17 UTC 2025",
+  "isolation": "temporary HOME/XDG directories and private D-Bus session; synthetic DIRECT profile",
+  "host_proxy_unchanged": true,
+  "date": "2026-12-02",
+  "cli": "v0.1.3 candidate",
+  "passed_checks": 12,
+  "limits": [
+    "Synthetic GNOME session metadata and actual private GSettings/dconf backend, not a graphical browser test.",
+    "Live network probe used a local DIRECT-only origin; no subscription or remote proxy node needed."
+  ]
+}

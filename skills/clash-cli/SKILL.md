@@ -1,6 +1,6 @@
 ---
 name: clash-cli
-description: Operate the clash-cli headless Mihomo manager to manage profiles, test and select proxy nodes, diagnose connectivity, and manage Linux service or TUN settings. Use for this CLI, not unrelated desktop Clash clients.
+description: Operate the clash-cli headless Mihomo manager to manage profiles, test and select proxy nodes, diagnose connectivity, and manage GNOME system proxy, Linux service or TUN settings. Use for this CLI, not unrelated desktop Clash clients.
 ---
 
 # clash-cli
@@ -26,6 +26,7 @@ Import Clash/Mihomo YAML with `profile add NAME SOURCE`, then `profile use NAME`
 
 - `mode global` only affects traffic already entering the engine; it does not capture all host traffic.
 - `env --shell bash` prints assignments for the caller to evaluate. The CLI cannot mutate a parent shell. `exec -- PROGRAM ARGS` supplies proxy variables to a child; only cooperating applications honor them.
+- `system-proxy on|off|status` configures Linux GNOME-compatible desktop proxy settings, not a shell environment or TUN. Run as the desktop user without sudo in the desktop D-Bus session and with the running core's data directory. First inspect `system-proxy status`; do not overwrite another client's manual/PAC proxy or bypass ownership/conflict errors. `on` requires an authenticated live core; `off` restores prior explicit/unset settings and works with the core offline. Restore before stopping the engine because desktop settings persist after process exit. A remote headless SSH shell does not control a local browser; use env/exec/TUN there. KDE, Windows and macOS native system-proxy backends remain unsupported.
 - When stopped, `tun on` only saves next-start configuration; start the privileged engine before claiming capture is active. When running, it changes host routing and requires privileges. Before enabling, inspect platform capability and management connectivity. Under sudo preserve `SSH_CONNECTION` or supply the real management CIDR with `--exclude`; never copy a documentation-only CIDR as a real route.
 - Verify status and connectivity after changes. On a failed activation, inspect the reported rollback result before further mutation. Use `tun off` with the same data directory to disable capture when authorized. Do not claim SSH continuity, DNS recovery or route cleanup without observing it.
 
